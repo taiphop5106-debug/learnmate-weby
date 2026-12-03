@@ -1,0 +1,244 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique // STUDENT | TEACHER | ADMIN
+  description String
+  users       User[]
+  createdAt   DateTime @default(now())
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  gradeLevel   String   @default("ม.2")
+  avatarColor  String   @default("#4F46E5")
+  isActive     Boolean  @default(true)
+  roleId       String
+  role         Role     @relation(fields: [roleId], references: [id])
+
+  learningProfile  LearningProfile?
+  createdCourses   Course[]          @relation("CourseCreator")
+  quizAttempts     QuizAttempt[]
+  learningProgress LearningProgress[]
+  aiConversations  AIConversation[]
+  recommendations  Recommendation[]
+  achievements     UserAchievement[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LearningProfile {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gradeLevel          String   @default("ม.2")
+  preferredSubjects   Json     // string[]
+  targetTopics        Json     // string[]
+  strengthTopics      Json     // { objectiveId: string, title: string, score: number }[]
+  weaknessTopics      Json     // { objectiveId: string, title: string, score: number }[]
+  learningPace        String   @default("STANDARD") // SUPPORT | STANDARD | ACCELERATED
+  recommendedDiff     String   @default("MEDIUM") // EASY | MEDIUM | HARD
+  totalXp             Int      @default(0)
+  streakDays          Int      @default(1)
+  onboardingCompleted Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model Course {
+  id           String   @id @default(cuid())
+  title        String
+  slug         String   @unique
+  description  String
+  subject      String
+  gradeLevel   String
+  thumbnailUrl String?
+  accentColor  String   @default("#4F46E5")
+  isPublished  Boolean  @default(true)
+  creatorId    String
+  creator      User     @relation("CourseCreator", fields: [creatorId], references: [id])
+
+  units      Unit[]
+  objectives LearningObjective[]
+  quizzes    Quiz[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Unit {
+  id          String   @id @default(cuid())
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  orderIndex  Int      @default(1)
+  lessons     Lesson[]
+  createdAt   DateTime @default(now())
+}
+
+model LearningObjective {
+  id          String     @id @default(cuid())
+  courseId    String
+  course      Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  code        String
+  title       String
+  description String
+  lessons     Lesson[]
+  questions   Question[]
+  createdAt   DateTime   @default(now())
+}
+
+model Lesson {
+  id               String            @id @default(cuid())
+  unitId           String
+  unit             Unit              @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  objectiveId      String
+  objective        LearningObjective @relation(fields: [objectiveId], references: [id])
+  title            String
+  summary          String
+  difficulty       String            @default("INTERMEDIATE") // BEGINNER | INTERMEDIATE | ADVANCED
+  contentMarkdown  String
+  imageUrl         String?
+  videoUrl         String?
+  estimatedMinutes Int               @default(15)
+  orderIndex       Int               @default(1)
+  isRemedial       Boolean           @default(false)
+  everydayExample  String?
+
+  quizzes          Quiz[]
+  learningProgress LearningProgress[]
+  aiConversations  AIConversation[]
+  recommendations  Recommendation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Quiz {
+  id           String   @id @default(cuid())
+  courseId     String
+  course       Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessonId     String?
+  lesson       Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  title        String
+  description  String?
+  type         String   // DIAGNOSTIC | PRE_TEST | POST_TEST | PRACTICE
+  difficulty   String   @default("MEDIUM") // EASY | MEDIUM | HARD
+  passingScore Int      @default(60)
+  questions    Question[]
+  attempts     QuizAttempt[]
+  conversations AIConversation[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Question {
+  id            String            @id @default(cuid())
+  quizId        String
+  quiz          Quiz              @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  objectiveId   String
+  objective     LearningObjective @relation(fields: [objectiveId], references: [id])
+  questionType  String            @default("MULTIPLE_CHOICE") // MULTIPLE_CHOICE | TRUE_FALSE | FILL_BLANK
+  prompt        String
+  options       Json              // string[]
+  correctAnswer String
+  explanation   String
+  hint          String
+  difficulty    String            @default("MEDIUM") // EASY | MEDIUM | HARD
+  orderIndex    Int               @default(1)
+  createdAt     DateTime          @default(now())
+}
+
+model QuizAttempt {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quizId           String
+  quiz             Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  scorePercent     Float
+  correctCount     Int
+  totalCount       Int
+  timeSpentSeconds Int      @default(60)
+  topicBreakdown   Json     // { objectiveId: string, title: string, correct: number, total: number, percent: number }[]
+  answers          Json     // { questionId: string, selectedAnswer: string, isCorrect: boolean }[]
+  completedAt      DateTime @default(now())
+}
+
+model LearningProgress {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId          String
+  lesson            Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  status            String   @default("NOT_STARTED") // NOT_STARTED | IN_PROGRESS | COMPLETED | NEEDS_REVIEW
+  completionPercent Int      @default(0)
+  timeSpentSeconds  Int      @default(0)
+  preTestScore      Float?
+  postTestScore     Float?
+  masteryScore      Int      @default(0)
+  lastStudiedAt     DateTime @default(now())
+
+  @@unique([userId, lessonId])
+}
+
+model AIConversation {
+  id                     String   @id @default(cuid())
+  userId                 String
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId               String?
+  lesson                 Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  quizId                 String?
+  quiz                   Quiz?    @relation(fields: [quizId], references: [id], onDelete: SetNull)
+  difficultyMode         String   @default("STANDARD") // SIMPLE | STANDARD | DEEP
+  messages               Json     // { id: string, role: "user" | "assistant", content: string, mode?: string, timestamp: string }[]
+  detectedMisconceptions Json     // string[]
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model Recommendation {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String?
+  lesson      Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  type        String   // REMEDIAL | NEXT_STEP | CHALLENGE | REVIEW
+  title       String
+  reason      String
+  priority    Int      @default(1)
+  isDismissed Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model Achievement {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  title       String
+  description String
+  icon        String
+  xpReward    Int               @default(50)
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  earnedAt      DateTime    @default(now())
+
+  @@unique([userId, achievementId])
+}

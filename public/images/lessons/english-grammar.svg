@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none">
+  <rect width="640" height="320" rx="20" fill="#F5F3FF"/>
+  <rect x="28" y="28" width="584" height="264" rx="16" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="2"/>
+  <text x="56" y="72" fill="#5B21B6" font-family="sans-serif" font-size="22" font-weight="700">Timeline: Present Simple vs Past Simple</text>
+  <line x1="80" y1="180" x2="560" y2="180" stroke="#7C3AED" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="190" cy="180" r="14" fill="#EC4899"/>
+  <text x="190" y="146" text-anchor="middle" fill="#9D174D" font-family="sans-serif" font-size="16" font-weight="700">Past (V.2)</text>
+  <text x="190" y="220" text-anchor="middle" fill="#6B7280" font-family="sans-serif" font-size="14">"Yesterday I studied."</text>
+  <circle cx="380" cy="180" r="14" fill="#4F46E5"/>
+  <text x="380" y="146" text-anchor="middle" fill="#3730A3" font-family="sans-serif" font-size="16" font-weight="700">Present / Habit (V.1)</text>
+  <text x="380" y="220" text-anchor="middle" fill="#6B7280" font-family="sans-serif" font-size="14">"I study every day."</text>
+</svg>
